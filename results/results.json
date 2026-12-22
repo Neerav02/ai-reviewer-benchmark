@@ -1,0 +1,11 @@
+{
+  "reviewers": {},
+  "fixtures": [
+    "pr-01-race-condition",
+    "pr-02-missing-authz",
+    "pr-03-unhandled-error",
+    "pr-04-sql-n-plus-one",
+    "pr-05-input-validation",
+    "pr-06-timezone-boundary"
+  ]
+}

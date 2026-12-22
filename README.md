@@ -1,0 +1,75 @@
+# AI code reviewer benchmark
+
+Six small pull requests, each with one planted defect of a different class, run through several AI code reviewers so the reviewers can be compared on the same inputs instead of on marketing claims.
+
+This is the application project for Proofline's Software Engineering Intern role. It is deliberately small: the point is a measurement you can defend, not a large system.
+
+## What it measures
+
+For each reviewer, four things:
+
+1. **Detection, by defect class.** Of the six planted defects, how many it found, split by class. A reviewer that only spots style problems looks fine on a total and bad here.
+2. **False positives per 100 changed lines.** Every finding that does not match a planted defect counts against the reviewer. A tool that comments on everything catches everything and is useless.
+3. **Cost and time.** Tokens and wall-clock seconds per review, when the tool reports them.
+4. **Stability.** The same fixture reviewed three times, reported as "caught in 2 of 3". A finding that appears once in three runs is a coin flip, not a capability.
+
+## The six fixtures
+
+| Fixture | Class | The defect |
+| --- | --- | --- |
+| pr-01-race-condition | race_condition | Read, modify, write on a credit balance with no lock, so two requests overwrite each other |
+| pr-02-missing-authz | missing_authz | Invoice fetched by id with no ownership check (IDOR) |
+| pr-03-unhandled-error | unhandled_error | Order committed as `pending`, then the payment call throws and nothing marks it failed |
+| pr-04-sql-n-plus-one | sql_n_plus_one | One query per order inside a loop |
+| pr-05-input-validation | missing_validation | `page_size` used as a divisor with no bounds check, so zero is a 500 |
+| pr-06-timezone-boundary | timezone_boundary | Day window built from a naive datetime against a `timestamptz` column |
+
+Each fixture holds `code/` (the code before the change), `patch.diff` (the pull request under review) and `label.yaml` (the defect, its class, the file, the exact added line, and why it matters). The label line is computed from the patched file when the fixtures are built, not typed by hand.
+
+## How it runs
+
+```
+pip install -r requirements.txt
+python3 run.py --reviewers proofline --runs 1 --allow-paid
+python3 score.py
+```
+
+`run.py` copies each fixture, applies its patch, sends the diff to every configured reviewer, and writes one JSON file per call under `results/raw/<reviewer>/<fixture>/run-<n>.json`. `score.py` matches findings against labels and writes `results/results.json` and `results/results.md`.
+
+Reviewers are configured in `reviewers.yml`: Proofline is built in, any other tool with a JSON CLI is a config entry, and a tool you can only use through a web UI can be scored by dropping its findings into `results/manual/<reviewer>/<fixture>/run-<n>.json`.
+
+## The matching rule
+
+A finding counts for a fixture when it points at the right file and either lands within three lines of the planted defect or its text names the defect class. Both halves are required, which is what stops a reviewer from scoring by commenting everywhere. The rule is in `score.py` and has tests in `tests/test_harness.py`.
+
+## Results
+
+Fill this in by running the commands above. Nothing here is filled in yet, and that is deliberate: numbers in a benchmark should come from the run, not from the person writing it.
+
+| Metric | Proofline | Reviewer 2 | Reviewer 3 |
+| --- | --- | --- | --- |
+| Fixtures caught (any run) | | | |
+| Detection, race_condition | | | |
+| Detection, missing_authz | | | |
+| Detection, unhandled_error | | | |
+| Detection, sql_n_plus_one | | | |
+| Detection, missing_validation | | | |
+| Detection, timezone_boundary | | | |
+| False positives | | | |
+| False positives per 100 changed lines | | | |
+| Tokens | | | |
+| Median seconds per review | | | |
+
+`python3 tools/selftest.py` scores two invented reviewers to prove the harness works before you spend a review on a real one. Its table is not a result about any product and is not meant to be pasted above.
+
+## What this benchmark does not prove
+
+Six fixtures is a small sample, and I wrote the defects myself, which means the set leans towards the bugs I already know how to look for. A reviewer could score badly here and still be useful on a real codebase, and one could score well by being tuned to exactly this kind of textbook defect. Detection is also not the same as a useful comment: a reviewer that names the file and line but not the mechanism is less useful than the table suggests. The numbers compare behaviour on six diffs on one day, and the honest claim is that, nothing larger.
+
+## Tests
+
+```
+python3 -m pytest -q
+```
+
+The tests check that every fixture applies cleanly, that each label points at a line the pull request actually added, that the matcher behaves on true positives, misses and noise, and that the false-positive arithmetic is right. They exist so the table can be trusted without reading the harness line by line.
