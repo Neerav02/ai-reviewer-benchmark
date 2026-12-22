@@ -54,19 +54,26 @@ Refresh the GitHub page. You should see the files.
 
 ## 4. Install Proofline and get the trial
 
-The posting's own install line:
+On macOS or Linux:
 
 ```
 curl -fsSL https://proofline.sh/cli | sh -s -- --setup
 ```
 
-It installs the CLI, registers it with your editor, and opens GitHub in the browser. Approve three things: GitHub sign-in, the Proofline GitHub App for your account or organisation, and CLI access. When it finishes, check it worked:
+On Windows, the shell installer refuses Windows (`MINGW`/`MSYS`); install the Windows archive from the `prooflinedev/cli` GitHub release (`proofline-x86_64-pc-windows-msvc.tar.gz`, verified against `SHA256SUMS`), put `proofline.exe` on `PATH` (for example `%USERPROFILE%\.local\bin`), and run:
+
+```
+proofline init
+```
+
+Approve three things in the browser: GitHub sign-in, the Proofline GitHub App for your account or organisation, and CLI access. When it finishes, check it worked:
 
 ```
 proofline --help
+proofline review --help
 ```
 
-Read the review subcommand it prints. If it is not `proofline review --diff <file> --format json`, open `reviewers.yml` and put the real one in the `proofline` entry. Nothing else in the code needs to change.
+If `proofline review` needs a repository flag when run inside a local temp directory without an `origin` remote, set `command: "proofline review --json --repo Neerav02/ai-reviewer-benchmark"` in `reviewers.yml`. Nothing else in the code needs to change.
 
 A new organisation gets about **10 hosted reviews**. A run of the six fixtures is six reviews, so the trial covers **one full run plus four spare**. Plan around that.
 

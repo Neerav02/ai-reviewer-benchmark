@@ -160,6 +160,53 @@ def test_proofline_adapter_handles_null_usage(tmp_path, monkeypatch):
     assert result.findings == []
 
 
+def test_proofline_adapter_parses_v1_review_result_schema(tmp_path, monkeypatch):
+    payload = {
+        "schema": "proofline.review-result.v1",
+        "outcome": "COMPLETED",
+        "review_url": "https://proofline.sh/r/1",
+        "review": {
+            "code_assessment": {
+                "findings": [
+                    {
+                        "id": "f1",
+                        "severity": "SERIOUS",
+                        "risk_domain": "concurrency",
+                        "claim": "Balance read-modify-write happens without a lock.",
+                        "impact": "Concurrent requests can overspend credits.",
+                        "remediation": "Use SELECT ... FOR UPDATE.",
+                        "evidence_refs": [
+                            {
+                                "kind": "repository_file",
+                                "repository_path": "app/routes.py",
+                                "start_line": 37,
+                                "label": "app/routes.py:37",
+                                "provenance_status": "VERIFIED_REPOSITORY_READ",
+                            }
+                        ],
+                    }
+                ]
+            },
+            "assessments": [],
+        },
+    }
+
+    class FakeProc:
+        returncode = 0
+        stdout = json.dumps(payload)
+        stderr = ""
+
+    monkeypatch.setattr(subprocess, "run", lambda *a, **kw: FakeProc())
+    adapter = ProoflineAdapter()
+    result = adapter.review(Path("fixtures/pr-01-race-condition"), tmp_path, 1)
+    assert result.error is None
+    assert len(result.findings) == 1
+    assert result.findings[0].file == "app/routes.py"
+    assert result.findings[0].line == 37
+    assert result.findings[0].severity == "SERIOUS"
+    assert "without a lock" in result.findings[0].message
+
+
 def test_match_by_line_window():
     fixture = next(f for f in load_fixtures() if f.id == "pr-01-race-condition")
     assert is_match({"file": fixture.file, "line": fixture.line, "message": "looks fine"}, fixture)

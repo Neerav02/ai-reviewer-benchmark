@@ -5,7 +5,7 @@
 # the output is JSON containing a list of findings.
 reviewers:
   proofline:
-    command: "proofline review --diff patch.diff --format json"
+    command: "proofline review --json"
 
   # Two more reviewers so the benchmark compares rather than asserts. Both are
   # optional: comment one out and the table simply has fewer columns.
