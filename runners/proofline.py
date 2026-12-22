@@ -48,9 +48,11 @@ class ProoflineAdapter(Adapter):
             payload = json.loads(proc.stdout)
         except json.JSONDecodeError:
             return ReviewResult(self.name, fixture_dir.name, run, [], seconds=seconds, error="output was not JSON")
+        usage = payload.get("usage") if isinstance(payload, dict) else None
+        tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
         return ReviewResult(
             self.name, fixture_dir.name, run, parse_findings(payload), seconds=seconds,
-            tokens=payload.get("usage", {}).get("total_tokens") if isinstance(payload, dict) else None,
+            tokens=tokens,
         )
 
 
@@ -66,10 +68,12 @@ def parse_findings(payload) -> list[Finding]:
     for item in items:
         if not isinstance(item, dict):
             continue
+        raw_line = item.get("line") if item.get("line") is not None else item.get("start_line")
+        line = raw_line if isinstance(raw_line, int) and not isinstance(raw_line, bool) else None
         out.append(
             Finding(
                 file=str(item.get("file") or item.get("path") or ""),
-                line=item.get("line") if isinstance(item.get("line"), int) else None,
+                line=line,
                 message=str(item.get("message") or item.get("body") or "").strip(),
                 severity=item.get("severity"),
                 raw=item,

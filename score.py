@@ -181,9 +181,9 @@ def to_markdown(summary: dict) -> str:
 def main() -> int:
     summary = score()
     RESULTS.mkdir(parents=True, exist_ok=True)
-    (RESULTS / "results.json").write_text(json.dumps(summary, indent=2) + "\n")
+    (RESULTS / "results.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8", newline="\n")
     table = to_markdown(summary)
-    (RESULTS / "results.md").write_text(table + "\n")
+    (RESULTS / "results.md").write_text(table + "\n", encoding="utf-8", newline="\n")
     print(table)
     for reviewer, data in summary["reviewers"].items():
         print(f"\n{reviewer}: runs per fixture {data['runs_per_fixture']}")

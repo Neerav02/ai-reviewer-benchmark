@@ -101,8 +101,38 @@ class CliJsonAdapter(Adapter):
         try:
             payload = json.loads(proc.stdout)
         except json.JSONDecodeError:
-            return ReviewResult(self.name, fixture_dir.name, run, [], seconds=seconds, error="output was not JSON")
+            events = []
+            for raw_line in proc.stdout.splitlines():
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                try:
+                    events.append(json.loads(stripped))
+                except json.JSONDecodeError:
+                    return ReviewResult(
+                        self.name, fixture_dir.name, run, [], seconds=seconds, error="output was not JSON"
+                    )
+            if not events:
+                return ReviewResult(
+                    self.name, fixture_dir.name, run, [], seconds=seconds, error="output was not JSON"
+                )
+            findings = self.parse(events)
+            error = self._extract_stream_error(events) if not findings else None
+            return ReviewResult(self.name, fixture_dir.name, run, findings, seconds=seconds, error=error)
         return ReviewResult(self.name, fixture_dir.name, run, self.parse(payload), seconds=seconds)
+
+    _STATUS_EVENT_TYPES = {"heartbeat", "start", "progress", "status", "summary", "complete", "error"}
+
+    def _extract_stream_error(self, events: list) -> str | None:
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            if event.get("type") == "error" and event.get("message"):
+                return str(event["message"])[:400]
+            if event.get("status") == "review_skipped":
+                reason = event.get("reason") or event.get("message") or "review_skipped"
+                return str(reason)[:400]
+        return None
 
     def parse(self, payload) -> list[Finding]:
         items = payload.get("findings", payload) if isinstance(payload, dict) else payload
@@ -112,10 +142,29 @@ class CliJsonAdapter(Adapter):
         for item in items:
             if not isinstance(item, dict):
                 continue
+            if isinstance(item.get("findings"), list):
+                out.extend(self.parse(item["findings"]))
+                continue
+            event_type = item.get("type")
+            if isinstance(event_type, str) and event_type.lower() in self._STATUS_EVENT_TYPES:
+                continue
             file_value = next((str(item[k]) for k in self.file_keys if item.get(k)), "")
-            line_value = next((item[k] for k in self.line_keys if isinstance(item.get(k), int)), None)
+            line_value = next(
+                (item[k] for k in self.line_keys if isinstance(item.get(k), int) and not isinstance(item.get(k), bool)),
+                None,
+            )
             message = next((str(item[k]) for k in self.message_keys if item.get(k)), "").strip()
-            out.append(Finding(file=file_value, line=line_value, message=message, raw=item))
+            if not file_value and not message:
+                continue
+            out.append(
+                Finding(
+                    file=file_value,
+                    line=line_value,
+                    message=message,
+                    severity=item.get("severity"),
+                    raw=item,
+                )
+            )
         return out
 
 

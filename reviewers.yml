@@ -12,10 +12,10 @@ reviewers:
   # Replace the command with the real one from that tool's own docs.
   coderabbit:
     adapter: cli_json
-    command: "coderabbit review --plain --json --diff patch.diff"
-    file_keys: [file, path]
-    line_keys: [line, start_line]
-    message_keys: [message, body, description]
+    command: "coderabbit review --agent --uncommitted"
+    file_keys: [fileName, file, path]
+    line_keys: [startLine, line, start_line]
+    message_keys: [comment, message, body, description, codegenInstructions]
 
   qodo:
     adapter: cli_json
