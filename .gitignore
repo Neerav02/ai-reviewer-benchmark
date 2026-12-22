@@ -5,3 +5,4 @@ __pycache__/
 results/raw/
 results/selftest/
 results/manual/
+results/selftest-summary.json
