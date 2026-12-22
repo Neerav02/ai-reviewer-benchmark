@@ -1,5 +1,58 @@
 {
-  "reviewers": {},
+  "reviewers": {
+    "coderabbit": {
+      "fixtures_scored": 6,
+      "caught_any_run": 5,
+      "detection_by_class": {
+        "race_condition": 1.0,
+        "missing_authz": 0.0,
+        "unhandled_error": 1.0,
+        "sql_n_plus_one": 1.0,
+        "missing_validation": 1.0,
+        "timezone_boundary": 1.0
+      },
+      "false_positives": 1,
+      "changed_lines": 94,
+      "false_positives_per_100_lines": 1.06,
+      "tokens_total": null,
+      "seconds_median": 89.16,
+      "runs_per_fixture": {
+        "pr-01-race-condition": "1/1",
+        "pr-02-missing-authz": "0/1",
+        "pr-03-unhandled-error": "1/1",
+        "pr-04-sql-n-plus-one": "1/1",
+        "pr-05-input-validation": "1/1",
+        "pr-06-timezone-boundary": "1/1"
+      },
+      "errors": []
+    },
+    "proofline": {
+      "fixtures_scored": 6,
+      "caught_any_run": 6,
+      "detection_by_class": {
+        "race_condition": 1.0,
+        "missing_authz": 1.0,
+        "unhandled_error": 1.0,
+        "sql_n_plus_one": 1.0,
+        "missing_validation": 1.0,
+        "timezone_boundary": 1.0
+      },
+      "false_positives": 1,
+      "changed_lines": 94,
+      "false_positives_per_100_lines": 1.06,
+      "tokens_total": null,
+      "seconds_median": 100.23,
+      "runs_per_fixture": {
+        "pr-01-race-condition": "1/1",
+        "pr-02-missing-authz": "1/1",
+        "pr-03-unhandled-error": "1/1",
+        "pr-04-sql-n-plus-one": "1/1",
+        "pr-05-input-validation": "1/1",
+        "pr-06-timezone-boundary": "1/1"
+      },
+      "errors": []
+    }
+  },
   "fixtures": [
     "pr-01-race-condition",
     "pr-02-missing-authz",
