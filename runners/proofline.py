@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import shlex
+import shutil
 import subprocess
 import time
 from pathlib import Path
@@ -15,6 +16,15 @@ from pathlib import Path
 from runners.adapter import Adapter, Finding, ReviewResult
 
 DEFAULT_COMMAND = "proofline review --json"
+
+
+def _resolve_command(command: str) -> list[str]:
+    parts = shlex.split(command)
+    if parts and parts[0] == "proofline" and shutil.which("proofline") is None:
+        local_bin = Path.home() / ".local" / "bin" / "proofline.exe"
+        if local_bin.is_file():
+            parts[0] = str(local_bin)
+    return parts
 
 
 class ProoflineAdapter(Adapter):
@@ -29,7 +39,7 @@ class ProoflineAdapter(Adapter):
         started = time.time()
         try:
             proc = subprocess.run(
-                shlex.split(self.command), cwd=patched_dir, capture_output=True, text=True, timeout=self.timeout
+                _resolve_command(self.command), cwd=patched_dir, capture_output=True, text=True, timeout=self.timeout
             )
         except FileNotFoundError:
             return ReviewResult(self.name, fixture_dir.name, run, [], error="proofline CLI not found on PATH")
@@ -39,19 +49,25 @@ class ProoflineAdapter(Adapter):
                 error=f"timed out after {self.timeout}s",
             )
         seconds = round(time.time() - started, 2)
-        if proc.returncode != 0:
+        payload = None
+        if proc.stdout.strip():
+            try:
+                payload = json.loads(proc.stdout)
+            except json.JSONDecodeError:
+                payload = None
+        if proc.returncode != 0 and payload is None:
             return ReviewResult(
                 self.name, fixture_dir.name, run, [], seconds=seconds,
                 error=(proc.stderr or proc.stdout or "").strip()[:400],
             )
-        try:
-            payload = json.loads(proc.stdout)
-        except json.JSONDecodeError:
+        if payload is None:
             return ReviewResult(self.name, fixture_dir.name, run, [], seconds=seconds, error="output was not JSON")
         usage = payload.get("usage") if isinstance(payload, dict) else None
         tokens = usage.get("total_tokens") if isinstance(usage, dict) else None
         findings = parse_findings(payload)
         error = _extract_review_error(payload) if not findings else None
+        if error is None and proc.returncode != 0 and not findings:
+            error = (proc.stderr or "").strip()[:400] or f"exited {proc.returncode}"
         return ReviewResult(
             self.name, fixture_dir.name, run, findings, seconds=seconds,
             tokens=tokens, error=error,

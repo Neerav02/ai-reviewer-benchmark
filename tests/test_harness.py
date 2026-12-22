@@ -104,7 +104,9 @@ def test_prepare_creates_isolated_git_repo_and_copies_patch(tmp_path):
     patched_dir = prepare(fixture.path, tmp_path)
     assert (patched_dir / ".git").is_dir()
     assert (patched_dir / "patch.diff").is_file()
-    patched_lines = (patched_dir / fixture.file).read_text().splitlines()
+    candidate = patched_dir / "fixtures" / fixture.id / "code" / fixture.file
+    patched_file = candidate if candidate.exists() else patched_dir / fixture.file
+    patched_lines = patched_file.read_text().splitlines()
     assert fixture.line <= len(patched_lines)
 
 

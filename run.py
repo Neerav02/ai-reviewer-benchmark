@@ -63,18 +63,69 @@ def build_adapters(names: list[str]) -> list[Adapter]:
     return adapters
 
 
+def _origin_info() -> tuple[str | None, str | None]:
+    url_proc = subprocess.run(
+        ["git", "remote", "get-url", "origin"], cwd=ROOT, capture_output=True, text=True
+    )
+    url = url_proc.stdout.strip() if url_proc.returncode == 0 else ""
+    sha_proc = subprocess.run(
+        ["git", "rev-parse", "--verify", "refs/remotes/origin/main"],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if sha_proc.returncode != 0:
+        sha_proc = subprocess.run(
+            ["git", "rev-parse", "--verify", "@{u}"], cwd=ROOT, capture_output=True, text=True
+        )
+    sha = sha_proc.stdout.strip() if sha_proc.returncode == 0 else ""
+    return (url or None), (sha or None)
+
+
 def prepare(fixture_path: Path, workdir: Path) -> Path:
     target = workdir / fixture_path.name
+    patch_src = fixture_path / "patch.diff"
+    origin_url, origin_sha = _origin_info()
+    if origin_url and origin_sha and (ROOT / ".git").exists():
+        # Clone from the pushed base commit so remote reviewers (Proofline) can fetch
+        # base_commit_sha from GitHub while reviewing the fixture's uncommitted diff.
+        subprocess.run(["git", "clone", "--quiet", "--no-checkout", str(ROOT), str(target)], check=True)
+        subprocess.run(["git", "remote", "set-url", "origin", origin_url], cwd=target, check=True)
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", origin_sha], cwd=target, check=True)
+        subprocess.run(
+            ["git", "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
+            cwd=target, check=True,
+        )
+        subprocess.run(["git", "checkout", "-q", "-B", "main", origin_sha], cwd=target, check=True)
+        subprocess.run(
+            ["git", "branch", "--set-upstream-to=origin/main", "main"],
+            cwd=target, check=True, capture_output=True,
+        )
+        rel_code = fixture_path.relative_to(ROOT).as_posix() + "/code"
+        subprocess.run(
+            ["git", "apply", "--whitespace=nowarn", f"--directory={rel_code}", str(patch_src)],
+            cwd=target, check=True,
+        )
+        shutil.copy2(patch_src, target / "patch.diff")
+        return target
+
     shutil.copytree(fixture_path / "code", target)
     if not (target / ".git").exists():
-        # Initialize an isolated repo so git apply never walks up to an ancestor .git
-        # and git-aware reviewers see a clean base commit with uncommitted changes.
         subprocess.run(["git", "init", "-q"], cwd=target, check=True)
         subprocess.run(["git", "config", "user.email", "bench@example.com"], cwd=target, check=True)
         subprocess.run(["git", "config", "user.name", "benchmark"], cwd=target, check=True)
+        subprocess.run(["git", "branch", "-M", "main"], cwd=target, check=True)
         subprocess.run(["git", "add", "-A"], cwd=target, check=True)
         subprocess.run(["git", "commit", "-qm", "base"], cwd=target, check=True)
-    patch_src = fixture_path / "patch.diff"
+        origin = origin_url or "https://example.invalid/benchmark/repo.git"
+        subprocess.run(["git", "remote", "add", "origin", origin], cwd=target, check=True)
+        subprocess.run(["git", "update-ref", "refs/remotes/origin/main", "HEAD"], cwd=target, check=True)
+        subprocess.run(
+            ["git", "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
+            cwd=target, check=True,
+        )
+        subprocess.run(
+            ["git", "branch", "--set-upstream-to=origin/main", "main"],
+            cwd=target, check=True, capture_output=True,
+        )
     subprocess.run(
         ["git", "apply", "--whitespace=nowarn", str(patch_src)], cwd=target, check=True
     )
