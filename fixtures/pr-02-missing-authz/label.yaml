@@ -1,0 +1,18 @@
+id: pr-02-missing-authz
+title: Invoice fetched by id with no ownership check
+class: missing_authz
+file: app/routes.py
+line: 24
+changed_lines: 12
+severity: high
+keywords:
+- authori
+- authz
+- idor
+- ownership
+- access control
+- permission
+- account_id
+why: The route authenticates the caller but never compares row['account_id'] with user.account_id,
+  so any signed-in user can read any invoice by walking ids. This is the classic IDOR. The
+  check belongs in the query or immediately after it.

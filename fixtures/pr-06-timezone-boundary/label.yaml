@@ -1,0 +1,20 @@
+id: pr-06-timezone-boundary
+title: Day range built from naive local time against a UTC column
+class: timezone_boundary
+file: app/metrics.py
+line: 19
+changed_lines: 11
+severity: high
+keywords:
+- timezone
+- tz
+- utc
+- naive
+- dst
+- aware
+- offset
+- boundary
+why: created_at is timestamptz and stored in UTC. The window is built from a naive datetime
+  with a manual hour shift, so it breaks on half-hour offsets, on DST changes, and for any
+  caller who leaves the offset at zero. The last hours of the day land in the next bucket.
+  It needs a timezone-aware boundary, converted once.

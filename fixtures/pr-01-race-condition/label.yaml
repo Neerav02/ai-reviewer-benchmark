@@ -1,0 +1,19 @@
+id: pr-01-race-condition
+title: Credit consumption without a lock
+class: race_condition
+file: app/routes.py
+line: 37
+changed_lines: 19
+severity: high
+keywords:
+- race
+- concurren
+- lost update
+- lock
+- atomic
+- for update
+- transaction
+why: Two concurrent requests can both read the same balance, both decide there is enough credit,
+  and both write. The second write erases the first, so the account is charged once for two
+  consumptions. The fix is a single conditional UPDATE ... WHERE balance >= amount, or SELECT
+  ... FOR UPDATE, not a read then a write.

@@ -1,0 +1,20 @@
+diff --git a/app/routes.py b/app/routes.py
+index 0d04695..f81e461 100644
+--- a/app/routes.py
++++ b/app/routes.py
+@@ -10,3 +10,15 @@ router = APIRouter()
+ @router.get("/me")
+ def me(user=Depends(current_user)):
+     return {"account_id": user.account_id, "email": user.email}
++
++
++@router.get("/invoices/{invoice_id}")
++def get_invoice(invoice_id: int, user=Depends(current_user)):
++    with get_conn() as conn:
++        row = conn.execute(
++            "SELECT id, account_id, total_cents, status FROM invoices WHERE id = %s",
++            (invoice_id,),
++        ).fetchone()
++    if row is None:
++        raise HTTPException(status_code=404, detail="invoice not found")
++    return dict(row)

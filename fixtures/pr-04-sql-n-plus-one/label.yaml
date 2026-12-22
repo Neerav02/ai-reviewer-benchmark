@@ -1,0 +1,19 @@
+id: pr-04-sql-n-plus-one
+title: One query per order inside the loop
+class: sql_n_plus_one
+file: app/reports.py
+line: 21
+changed_lines: 20
+severity: high
+keywords:
+- n+1
+- n + 1
+- per row
+- in the loop
+- loop
+- join
+- batch
+- any(
+why: One query per order means a page of 200 orders costs 201 round trips. On a remote database
+  that is the whole response time. One join or one WHERE order_id = ANY(%s) query with a group-by
+  in Python fixes it.

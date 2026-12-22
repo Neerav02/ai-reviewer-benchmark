@@ -1,0 +1,20 @@
+id: pr-03-unhandled-error
+title: Order left pending when the payment call throws
+class: unhandled_error
+file: app/orders.py
+line: 21
+changed_lines: 16
+severity: high
+keywords:
+- try
+- except
+- error
+- exception
+- rollback
+- pending
+- compensat
+- timeout
+why: The order row is committed before the payment call, and the payment call is not wrapped.
+  If the provider raises or times out, the order stays 'pending' for good, with no record
+  of the attempt and nothing to retry. It needs a try/except that marks the order failed,
+  or the write needs to happen after the charge succeeds.
