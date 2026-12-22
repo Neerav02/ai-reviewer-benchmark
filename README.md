@@ -44,21 +44,26 @@ A finding counts for a fixture when it points at the right file and either lands
 
 ## Results
 
-Fill this in by running the commands above. Nothing here is filled in yet, and that is deliberate: numbers in a benchmark should come from the run, not from the person writing it.
+Run on 2026-12-22 (`--runs 1` per fixture): Proofline (`0.42.13`) via hosted GitHub Pull Request reviews (PRs #1–#6 on `Neerav02/ai-reviewer-benchmark`) and CodeRabbit CLI (`0.9.5`) via `run.py --reviewers coderabbit --runs 1`.
 
-| Metric | Proofline | Reviewer 2 | Reviewer 3 |
-| --- | --- | --- | --- |
-| Fixtures caught (any run) | | | |
-| Detection, race_condition | | | |
-| Detection, missing_authz | | | |
-| Detection, unhandled_error | | | |
-| Detection, sql_n_plus_one | | | |
-| Detection, missing_validation | | | |
-| Detection, timezone_boundary | | | |
-| False positives | | | |
-| False positives per 100 changed lines | | | |
-| Tokens | | | |
-| Median seconds per review | | | |
+| Metric | coderabbit | proofline |
+| --- | --- | --- |
+| Fixtures caught (any run) | 5/6 | 6/6 |
+| Detection, race_condition | 1.0 | 1.0 |
+| Detection, missing_authz | 0.0 | 1.0 |
+| Detection, unhandled_error | 1.0 | 1.0 |
+| Detection, sql_n_plus_one | 1.0 | 1.0 |
+| Detection, missing_validation | 1.0 | 1.0 |
+| Detection, timezone_boundary | 1.0 | 1.0 |
+| False positives | 1 | 1 |
+| False positives per 100 changed lines | 1.06 | 1.06 |
+| Tokens | not reported | not reported |
+| Median seconds per review | 89.16 | 100.23 |
+
+Notes from inspecting the raw findings:
+- CodeRabbit caught 5 of 6 planted defects (including an unverified finding on `pr-06-timezone-boundary` that correctly identified the naive-datetime boundary risk) and missed the IDOR in `pr-02-missing-authz` (`0` findings). Its 1 counted false positive was a secondary check on `pr-01-race-condition` (`amount <= 0`).
+- Proofline caught all 6 planted defects across all 6 PRs. On `pr-01-race-condition` it also flagged `amount <= 0`; on `pr-02` through `pr-06` it emitted a second finding noting that editing `fixtures/*/code/` in-repo duplicates `patch.diff` and breaks `tests/test_harness.py` (counted as 1 false positive on `pr-04` and matched by keyword substring on the others).
+- Stability (`--runs 3`) was not run to stay within the 10-review hosted trial (6 of 10 used).
 
 `python3 tools/selftest.py` scores two invented reviewers to prove the harness works before you spend a review on a real one. Its table is not a result about any product and is not meant to be pasted above.
 
