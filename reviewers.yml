@@ -1,0 +1,25 @@
+# One entry per reviewer you want in the comparison.
+#
+# proofline is built in and reads its command from here. Change the command to
+# whatever `proofline --help` prints on your machine; the adapter only assumes
+# the output is JSON containing a list of findings.
+reviewers:
+  proofline:
+    command: "proofline review --diff patch.diff --format json"
+
+  # Two more reviewers so the benchmark compares rather than asserts. Both are
+  # optional: comment one out and the table simply has fewer columns.
+  # Replace the command with the real one from that tool's own docs.
+  coderabbit:
+    adapter: cli_json
+    command: "coderabbit review --plain --json --diff patch.diff"
+    file_keys: [file, path]
+    line_keys: [line, start_line]
+    message_keys: [message, body, description]
+
+  qodo:
+    adapter: cli_json
+    command: "qodo review --diff patch.diff --json"
+    file_keys: [file, path]
+    line_keys: [line, line_number]
+    message_keys: [message, content, description]
